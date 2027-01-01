@@ -1,0 +1,132 @@
+
+from validators import validate_input, analyze_python_code
+
+
+# ==========================================
+# INPUT VALIDATION TESTS
+# ==========================================
+
+def test_empty_code():
+
+    valid, message = validate_input(
+        "",
+        "Explain My Code"
+    )
+
+    assert valid is False
+    assert "enter" in message.lower()
+
+
+def test_missing_error_message():
+
+    valid, message = validate_input(
+        'print("Hello")',
+        "Debug My Code",
+        ""
+    )
+
+    assert valid is False
+    assert "error message" in message.lower()
+
+
+def test_invalid_python_syntax():
+
+    valid, message = validate_input(
+        'print("Hello"',
+        "Explain My Code"
+    )
+
+    assert valid is False
+    assert "syntax error" in message.lower()
+
+
+def test_valid_python_code():
+
+    valid, message = validate_input(
+        'print("Hello World")',
+        "Explain My Code"
+    )
+
+    assert valid is True
+
+
+def test_unsupported_language():
+
+    valid, message = validate_input(
+        'print("Hello")',
+        "Explain My Code",
+        language="Java"
+    )
+
+    assert valid is False
+
+
+def test_large_code():
+
+    code = "x = 1\n" * 25001
+
+    valid, message = validate_input(
+        code,
+        "Explain My Code"
+    )
+
+    assert valid is False
+    assert "large" in message.lower()
+
+
+# ==========================================
+# STATIC ANALYSIS TESTS
+# ==========================================
+
+def test_undefined_variable():
+
+    code = """
+name = "Gowthami"
+print(age)
+"""
+
+    issues = analyze_python_code(code)
+
+    assert len(issues) > 0
+
+    assert any(
+        "undefined name" in issue["message"].lower()
+        for issue in issues
+    )
+
+
+def test_unused_import():
+
+    code = """
+import math
+print("Hello")
+"""
+
+    issues = analyze_python_code(code)
+
+    assert any(
+        "unused import" in issue["message"].lower()
+        for issue in issues
+    )
+
+
+def test_correct_code():
+
+    code = """
+name = "Python"
+print(name)
+"""
+
+    issues = analyze_python_code(code)
+
+    assert len(issues) == 0
+
+
+def test_syntax_error_analysis():
+
+    code = 'print("Hello"'
+
+    issues = analyze_python_code(code)
+
+    assert len(issues) == 1
+    assert issues[0]["type"] == "Syntax Error"
